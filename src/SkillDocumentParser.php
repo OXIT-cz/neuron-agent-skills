@@ -6,8 +6,6 @@ namespace NeuronAI\AgentSkills;
 
 use Normalizer;
 use stdClass;
-use Symfony\Component\Yaml\Exception\ParseException;
-use Symfony\Component\Yaml\Yaml;
 
 /** @internal */
 final class SkillDocumentParser
@@ -26,8 +24,8 @@ final class SkillDocumentParser
         }
 
         try {
-            $metadata = $this->parseMetadata($parts['frontmatter']);
-        } catch (ParseException $exception) {
+            $metadata = (new YamlParser())->parse($parts['frontmatter']);
+        } catch (YamlParseException $exception) {
             return [
                 'document' => null,
                 'warnings' => ['Unparseable YAML: '.$exception->getMessage()],
@@ -109,15 +107,6 @@ final class SkillDocumentParser
             'frontmatter' => $matches[1]."\n",
             'body' => $matches[2],
         ];
-    }
-
-    /** @throws ParseException */
-    private function parseMetadata(string $yaml): mixed
-    {
-        return Yaml::parse(
-            $yaml,
-            Yaml::PARSE_OBJECT_FOR_MAP | Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE,
-        );
     }
 
     private function hasValidNameFormat(string $name): bool
