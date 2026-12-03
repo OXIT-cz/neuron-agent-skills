@@ -8,9 +8,9 @@ use NeuronAI\AgentSkills\SkillRepository;
 use NeuronAI\AgentSkills\Tools\SkillToolkit;
 use NeuronAI\AgentSkills\Tools\SkillScriptPrepareTool;
 use NeuronAI\AgentSkills\Storage\DatabaseSkillStorage;
+use NeuronAI\AgentSkills\YamlParser;
 use PDO;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Yaml\Yaml;
 
 class DatabaseExampleTest extends TestCase
 {
@@ -95,7 +95,7 @@ class DatabaseExampleTest extends TestCase
             self::assertSame($skill->resource('config/analysis.yaml')->load(), file_get_contents($prepared['directory'].'/config/analysis.yaml'));
             self::assertSame($supportContent, file_get_contents($prepared['directory'].'/'.$supportPath));
 
-            $config = Yaml::parse($skill->resource('config/analysis.yaml')->load());
+            $config = (new YamlParser())->parse($skill->resource('config/analysis.yaml')->load());
 
             foreach ([
                 ['oggi è bello', ['words' => 3, 'lines' => 1, 'characters' => 12], 'PASS: 3 words, limit 12.'],
@@ -105,15 +105,15 @@ class DatabaseExampleTest extends TestCase
                 [str_repeat('word ', 12), ['words' => 12, 'lines' => 1, 'characters' => 60], 'PASS: 12 words, limit 12.'],
                 [str_repeat('word ', 13), ['words' => 13, 'lines' => 1, 'characters' => 65], 'FAIL: 13 words, limit 12.'],
             ] as [$text, $expected, $expectedReport]) {
-                $analysis = $this->runPython($script, $text, ['--max-words', (string) $config['max_words']]);
+                $analysis = $this->runPython($script, $text, ['--max-words', (string) $config->max_words]);
                 self::assertSame($expected + ['max_words' => 12], json_decode($analysis, true, flags: JSON_THROW_ON_ERROR));
                 self::assertSame($expectedReport, $this->runPython($prepared['directory'].'/scripts/report.py', $analysis));
             }
 
             foreach ([2 => 'FAIL: 3 words, limit 2.', 4 => 'PASS: 3 words, limit 4.'] as $limit => $expectedReport) {
                 file_put_contents($prepared['directory'].'/config/analysis.yaml', 'max_words: '.$limit."\n");
-                $config = Yaml::parse(file_get_contents($prepared['directory'].'/config/analysis.yaml'));
-                $analysis = $this->runPython($script, 'oggi è bello', ['--max-words', (string) $config['max_words']]);
+                $config = (new YamlParser())->parse(file_get_contents($prepared['directory'].'/config/analysis.yaml'));
+                $analysis = $this->runPython($script, 'oggi è bello', ['--max-words', (string) $config->max_words]);
                 self::assertSame(['words' => 3, 'lines' => 1, 'characters' => 12, 'max_words' => $limit], json_decode($analysis, true, flags: JSON_THROW_ON_ERROR));
                 self::assertSame($expectedReport, $this->runPython($prepared['directory'].'/scripts/report.py', $analysis));
             }
