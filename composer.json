@@ -7,8 +7,7 @@
         "php": "^8.1",
         "neuron-core/neuron-ai": "^4.0",
         "symfony/polyfill-intl-normalizer": "^1.31",
-        "symfony/polyfill-mbstring": "^1.31",
-        "symfony/yaml": "^6.4 || ^7.0 || ^8.0"
+        "symfony/polyfill-mbstring": "^1.31"
     },
     "require-dev": {
         "ext-pdo": "*",
